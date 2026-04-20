@@ -1,0 +1,32 @@
+The WHERE Clause
+SELECT name, department 
+FROM employees
+WHERE office_location = 'New York';
+
+The COUNT Function
+SELECT COUNT(employee_id) AS total_staff
+FROM employees;
+
+
+The SUM Function
+SELECT SUM(salary) AS total_payroll
+FROM employees;
+
+The GROUP BY Clause
+SELECT 
+    department, 
+    COUNT(*) AS head_count,           -- How many people in this dept?
+    SUM(salary) AS dept_spend,        -- What's the total cost of this dept?
+    AVG(salary) AS average_pay        -- What's the typical salary here?
+FROM employees
+GROUP BY department;
+
+
+
+The HAVING Clause
+SELECT department, AVG(salary) AS average_pay
+FROM employees
+GROUP BY department
+HAVING AVG(salary) > 80000;
+
+

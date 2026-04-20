@@ -1,0 +1,57 @@
+Sub ComprehensiveDataClean()
+    Dim ws As Worksheet: Set ws = ActiveSheet
+    Dim lastRow As Long: lastRow = ws.Cells(ws.Rows.Count, "A").End(xlUp).Row
+    Dim lastCol As Long: lastCol = ws.Cells(1, ws.Columns.Count).End(xlToLeft).Column
+    Dim rng As Range: Set rng = ws.Range(ws.Cells(1, 1), ws.Cells(lastRow, lastCol))
+    Dim cell As Range
+    
+    Application.ScreenUpdating = False
+
+    ' 1. REMOVE DUPLICATES
+    ' Checks every column to ensure the entire row is a unique record
+    Dim cols() As Variant: ReDim cols(0 To lastCol - 1)
+    Dim i As Integer
+    For i = 0 To lastCol - 1: cols(i) = i + 1: Next i
+    rng.RemoveDuplicates Columns:=(cols), Header:=xlYes
+
+    ' 2. CLEAN TEXT & FIX INCORRECT VALUES
+    ' Removes non-printable characters and extra spaces (TRIM/CLEAN)
+    For Each cell In rng
+        If Not IsError(cell.Value) Then
+            cell.Value = Application.WorksheetFunction.Clean(Trim(cell.Value))
+        End If
+    Next cell
+
+    ' 3. CORRECT DATES AND NUMBERS
+    ' Forces Excel to re-evaluate strings that look like numbers or dates
+    For i = 1 To lastCol
+        ws.Columns(i).TextToColumns Destination:=ws.Cells(1, i), _
+            DataType:=xlDelimited, FieldInfo:=Array(1, 1)
+            
+        ' Identify and format Date columns (looks for "Date" in header)
+        If InStr(1, ws.Cells(1, i).Value, "Date", vbTextCompare) > 0 Then
+            ws.Columns(i).NumberFormat = "mm/dd/yyyy"
+        End If
+    Next i
+
+    ' 4. COMPLETE MISSING VALUES
+    ' Fills blanks with "0" for numeric columns or "Unknown" for text
+    On Error Resume Next
+    Dim blanks As Range: Set blanks = rng.SpecialCells(xlCellTypeBlanks)
+    If Not blanks Is Nothing Then
+        For Each cell In blanks
+            ' If the column header suggests it's a value/amount, fill with 0
+            If IsNumeric(ws.Cells(2, cell.Column)) Then
+                cell.Value = 0
+            Else
+                cell.Value = "Unknown"
+            End If
+            cell.Interior.Color = RGB(242, 242, 242) ' Light grey fill for visibility
+        Next cell
+    End If
+    On Error GoTo 0
+
+    ws.Columns.AutoFit
+    Application.ScreenUpdating = True
+    MsgBox "Data Cleaning Complete!", vbInformation
+End Sub
